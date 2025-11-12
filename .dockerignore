@@ -1,0 +1,58 @@
+# Git files
+.git
+.gitignore
+.github
+
+# Python cache
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache
+
+# Virtual environments
+venv/
+ENV/
+env/
+.venv
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Notebooks
+.ipynb_checkpoints
+
+# Test outputs
+htmlcov/
+.coverage
+.tox/
+
+# Training outputs
+output_*/
+wandb/
+logs/
+checkpoints/
+*.log
+
+# Large files (weights should be downloaded in container)
+weights/
+videos/
+data/
+datasets/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# macOS
+.DS_Store

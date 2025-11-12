@@ -1,0 +1,19 @@
+# MLX and dependencies
+mlx>=0.20.0
+mlx-lm>=0.19.0
+
+# Core dependencies
+numpy>=1.24.0
+opencv-python>=4.8.0
+pyyaml>=6.0
+tqdm>=4.65.0
+safetensors>=0.4.0
+
+# Video processing
+decord2>=0.6.0
+
+# Training utilities
+wandb>=0.15.0
+
+# Optional utilities
+fire>=0.6.0

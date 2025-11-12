@@ -1,0 +1,51 @@
+# SSv2 Classifier Training Configuration
+# This configuration file contains default settings for training the SSv2 video classifier
+
+# Dataset Configuration
+dataset:
+  videos_dir: "videos/20bn-something-something-v2"
+  labels_dir: "videos/labels"
+  train_json: "train.json"
+  val_json: "validation.json"
+  subset_size: null  # Set to integer for subset training, null for full dataset
+
+# Model Configuration
+model:
+  pretrained_weights: "weights/vitl_mlx.safetensors"
+  num_classes: 174
+  frames_per_clip: 16
+  resolution: 224
+  tubelet_size: 2
+  num_probe_blocks: 1
+  num_heads: 16
+
+# Training Configuration
+training:
+  batch_size: 4
+  num_epochs: 10
+  learning_rate: 0.001
+  weight_decay: 0.05
+  warmup_epochs: 1
+  gradient_accumulation_steps: 1  # Accumulate gradients over N steps (effective_batch_size = batch_size * N)
+  save_every_steps: 1000  # Save checkpoint every N training steps
+
+# Weights & Biases Configuration
+wandb:
+  enabled: false
+  project: "vjepa2-ssv2-classifier"
+  entity: null
+  run_name: null
+
+# Output Configuration
+output:
+  output_dir: "output_ssv2_classifier"
+  save_every_steps: 1000
+  resume_from: null  # Path to checkpoint to resume from (e.g., "output_ssv2_classifier/classifier_step_5000.safetensors")
+  verbose: false
+
+# Notes:
+# - Adjust batch_size based on available memory (4 for 16GB, 8 for 32GB+)
+# - Use gradient_accumulation_steps to simulate larger batches (e.g., batch_size=2, accumulation=4 = effective batch 8)
+# - Use subset_size for quick testing (e.g., 1000)
+# - Enable wandb for experiment tracking in production runs
+# - Increase num_epochs for full training (20-30 recommended)

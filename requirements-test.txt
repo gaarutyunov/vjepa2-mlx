@@ -1,0 +1,24 @@
+# Testing dependencies
+pytest>=7.4.0
+pytest-cov>=4.1.0
+pytest-timeout>=2.1.0
+
+# PyTorch for comparison tests (CPU version for CI)
+torch>=2.0.0
+torchvision>=0.15.0
+
+# Additional utilities for testing
+einops>=0.7.0
+timm>=0.9.0
+
+# Video processing for tests
+# Note: decord2 works on both Linux aarch64 and macOS
+# The original decord package doesn't have aarch64 builds
+decord2; sys_platform == 'linux'
+
+# Test utilities
+requests>=2.31.0
+
+# Install vjepa2 from GitHub for comparison tests
+# Note: This will be installed via pip in CI/local testing
+# git+https://github.com/facebookresearch/vjepa2.git
