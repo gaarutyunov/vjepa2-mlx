@@ -9,7 +9,7 @@ from functools import partial
 import mlx.core as mx
 import mlx.nn as nn
 
-from vjepa2_mlx.utils.modules import Block
+from vjepa2_mlx.utils.modules import ACBlock
 
 
 def trunc_normal_(arr, std=0.02):
@@ -79,7 +79,7 @@ class VisionTransformerPredictorAC(nn.Module):
 
         # Attention Blocks
         self.predictor_blocks = [
-            Block(
+            ACBlock(
                 use_rope=use_rope,
                 grid_size=self.grid_height,
                 dim=predictor_embed_dim,
@@ -137,39 +137,67 @@ class VisionTransformerPredictorAC(nn.Module):
     def __call__(
         self,
         x,
-        actions=None,
-        states=None,
+        actions,
+        states,
         extrinsics=None,
         attn_mask=None,
     ):
         """
-        :param x: encoded context tokens (B, N, D)
-        :param actions: action sequence (B, T, action_dim)
+        :param x: context tokens (B, N, D) where N = T*H*W
+        :param actions: action sequence (B, T-1, action_dim)
         :param states: state sequence (B, T, state_dim)
-        :param extrinsics: camera extrinsics (B, T, extrinsic_dim)
+        :param extrinsics: camera extrinsics (B, T, extrinsic_dim-1) 
         :param attn_mask: attention mask for causal masking
         """
-        B = x.shape[0]
-
-        # Map from encoder-dim to predictor-dim
+        # Map tokens to predictor dimensions
         x = self.predictor_embed(x)
+        B, N_ctxt, D = x.shape
+        T = N_ctxt // (self.grid_height * self.grid_width)
 
-        # Encode actions and states
-        if actions is not None:
-            action_tokens = self.action_encoder(actions)
-            x = mx.concatenate([x, action_tokens], axis=1)
-
-        if states is not None:
-            state_tokens = self.state_encoder(states)
-            x = mx.concatenate([x, state_tokens], axis=1)
-
+        # Interleave action and state tokens with frame tokens
+        # Reshape x to [B, T, H*W, D]
+        x = mx.reshape(x, (B, T, self.grid_height * self.grid_width, D))
+        
+        # Encode states and actions (these are required)
+        s = mx.expand_dims(self.state_encoder(states), axis=2)  # [B, T, 1, D]
+        a = mx.expand_dims(self.action_encoder(actions), axis=2)  # [B, T-1, 1, D]
+        
+        # Pad actions to match temporal dimension
+        a_pad = mx.zeros((B, 1, 1, D))
+        a = mx.concatenate([a, a_pad], axis=1)  # [B, T, 1, D]
+        
         if self.use_extrinsics and extrinsics is not None:
-            extrinsic_tokens = self.extrinsics_encoder(extrinsics)
-            x = mx.concatenate([x, extrinsic_tokens], axis=1)
+            e = mx.expand_dims(self.extrinsics_encoder(extrinsics), axis=2)  # [B, T, 1, D]
+            # Concatenate: action, state, extrinsics, frame tokens
+            x = mx.concatenate([a, s, e, x], axis=2)  # [B, T, 3+H*W, D]
+        else:
+            # Concatenate: action, state, frame tokens
+            x = mx.concatenate([a, s, x], axis=2)  # [B, T, 2+H*W, D]
+        
+        # Flatten temporal and token dimensions: [B, T*(cond_tokens+H*W), D]
+        x = mx.reshape(x, (B, -1, D))
+
+        cond_tokens = 3 if self.use_extrinsics else 2
 
         # Forward through predictor blocks
         for blk in self.predictor_blocks:
-            x = blk(x, mask=None, attn_mask=attn_mask, T=None, H_patches=None, W_patches=None)
+            x = blk(
+                x,
+                mask=None,
+                attn_mask=attn_mask,
+                T=T,
+                H=self.grid_height,
+                W=self.grid_width,
+                action_tokens=cond_tokens,
+            )
+
+        # Split out action/state tokens and keep only frame tokens
+        # Reshape to [B, T, cond_tokens+H*W, D]
+        x = mx.reshape(x, (B, T, cond_tokens + self.grid_height * self.grid_width, D))
+        # Extract only frame tokens: [B, T, H*W, D]
+        x = x[:, :, cond_tokens:, :]
+        # Flatten back: [B, T*H*W, D]
+        x = mx.reshape(x, (B, -1, D))
 
         x = self.predictor_norm(x)
         x = self.predictor_proj(x)

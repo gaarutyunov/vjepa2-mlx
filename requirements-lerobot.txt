@@ -1,0 +1,6 @@
+# LeRobot dependencies for robotics dataset support
+# Install with: pip install -r requirements-lerobot.txt
+
+lerobot>=3.0.0
+datasets>=2.14.0
+huggingface-hub>=0.20.0

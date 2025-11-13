@@ -49,6 +49,26 @@ notebook = [
     "matplotlib>=3.7.0",
     "ipywidgets>=8.1.0",
 ]
+lerobot = [
+    "lerobot>=3.0.0",
+    "datasets>=2.14.0",
+    "huggingface-hub>=0.20.0",
+]
+droid = [
+    "h5py>=3.9.0",
+    "pandas>=2.0.0",
+    "decord>=0.6.0",
+    "scipy>=1.11.0",
+]
+datasets = [
+    "lerobot>=3.0.0",
+    "datasets>=2.14.0",
+    "huggingface-hub>=0.20.0",
+    "h5py>=3.9.0",
+    "pandas>=2.0.0",
+    "decord>=0.6.0",
+    "scipy>=1.11.0",
+]
 
 [project.urls]
 Homepage = "https://github.com/facebookresearch/vjepa2"

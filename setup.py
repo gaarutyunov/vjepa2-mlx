@@ -12,9 +12,9 @@ DESCRIPTION = "MLX implementation of V-JEPA 2 for Apple Silicon"
 URL = "https://github.com/facebookresearch/vjepa2-mlx"
 
 
-def get_requirements():
-    """Read requirements from requirements.txt"""
-    with open("requirements.txt") as f:
+def get_requirements(filename="requirements.txt"):
+    """Read requirements from a requirements file"""
+    with open(filename) as f:
         return [line.strip() for line in f if line.strip() and not line.startswith("#")]
 
 
@@ -41,6 +41,9 @@ if __name__ == "__main__":
                 "matplotlib>=3.7.0",
                 "ipywidgets>=8.1.0",
             ],
+            "lerobot": get_requirements("requirements-lerobot.txt"),
+            "droid": get_requirements("requirements-droid.txt"),
+            "datasets": get_requirements("requirements-lerobot.txt") + get_requirements("requirements-droid.txt"),
         },
         entry_points={
             "console_scripts": [
