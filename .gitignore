@@ -91,3 +91,5 @@ weights/
 tmp/
 temp/
 *.tmp
+
+evaluation_results/
