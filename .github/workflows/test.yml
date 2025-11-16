@@ -79,6 +79,60 @@ jobs:
         pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
         pip install -e .
     
-    - name: Run tests
+    - name: Run Python tests
       run: |
         pytest tests/test_model_comparison.py -v -s --tb=short
+
+    - name: Export test data for cross-language tests
+      run: |
+        python tests/export_test_data.py
+
+  swift-tests:
+    runs-on: macos-14  # macOS with Apple Silicon
+    needs: test  # Run after Python tests to ensure test data is exported
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Swift
+      uses: swift-actions/setup-swift@v1
+      with:
+        swift-version: "5.9"
+
+    - name: Set up Python (for test data export)
+      uses: actions/setup-python@v4
+      with:
+        python-version: "3.11"
+
+    - name: Install Python dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install mlx mlx-lm numpy
+        pip install -e .
+
+    - name: Export test data
+      run: |
+        python tests/export_test_data.py
+
+    - name: Cache Swift packages
+      uses: actions/cache@v3
+      with:
+        path: swift/.build
+        key: ${{ runner.os }}-swift-${{ hashFiles('swift/Package.swift') }}
+        restore-keys: |
+          ${{ runner.os }}-swift-
+
+    - name: Build Swift package
+      working-directory: swift
+      run: |
+        swift build -c release
+
+    - name: Run Swift unit tests
+      working-directory: swift
+      run: |
+        swift test --filter VJEPA2Tests
+
+    - name: Run cross-language tests
+      working-directory: swift
+      run: |
+        swift test --filter CrossLanguageTests
