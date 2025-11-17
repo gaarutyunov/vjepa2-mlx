@@ -79,6 +79,34 @@ jobs:
         pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
         pip install -e .
     
-    - name: Run tests
+    - name: Run model comparison tests
       run: |
         pytest tests/test_model_comparison.py -v -s --tb=short
+
+    - name: Run component output tests
+      run: |
+        pytest tests/test_component_outputs.py -v -s --tb=short
+
+  rust-build-macos:
+    name: Rust Build (macOS only - Apple Silicon required)
+    runs-on: macos-14  # macOS with Apple Silicon (M1)
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[test-rust]') }}
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install Rust
+      uses: actions-rust-lang/setup-rust-toolchain@v1
+      with:
+        toolchain: stable
+
+    - name: Check Rust code compiles
+      run: |
+        cd vjepa2-rs
+        cargo check --verbose
+
+    - name: Run Rust tests (if available)
+      run: |
+        cd vjepa2-rs
+        cargo test --lib --verbose
+      continue-on-error: true  # Tests may not be fully implemented yet
