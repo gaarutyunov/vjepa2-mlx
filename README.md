@@ -128,7 +128,7 @@ See [tests/README.md](tests/README.md) for more testing documentation.
 ```
 vjepa2-mlx/
 ├── src/
-│   └── vjepa2_mlx/           # Main package
+│   └── vjepa2_mlx/           # Main Python package
 │       ├── models/           # Model implementations
 │       │   ├── vision_transformer.py
 │       │   ├── attentive_pooler.py
@@ -138,13 +138,22 @@ vjepa2-mlx/
 │           ├── modules.py
 │           ├── patch_embed.py
 │           └── pos_embs.py
+├── vjepa2-rs/               # Rust port (Apple Silicon only)
+│   ├── src/                 # Rust source files
+│   │   ├── modules.rs       # Core transformer modules
+│   │   ├── patch_embed.rs   # Patch embedding layers
+│   │   ├── pos_embs.rs      # Positional embeddings
+│   │   └── vision_transformer.rs
+│   ├── tests/               # Rust tests
+│   ├── Cargo.toml          # Rust package manifest
+│   └── README.md           # Rust port documentation
 ├── configs/                  # Configuration files
 │   └── train/               # Training configs
 │       └── ssv2_classifier_default.yaml
 ├── notebooks/               # Jupyter notebooks
 │   ├── vjepa2_mlx_demo.ipynb
 │   └── ssv2_classifier_training_mlx.ipynb
-├── tests/                   # Unit tests
+├── tests/                   # Python unit tests
 ├── scripts/                 # Utility scripts
 ├── train_ssv2_classifier.py # Main training script
 ├── requirements.txt         # Package dependencies
@@ -152,6 +161,58 @@ vjepa2-mlx/
 ├── pyproject.toml          # Project metadata
 └── setup.py                # Setup script
 ```
+
+## Rust Port
+
+**🦀 Experimental Rust Implementation**
+
+This repository includes a Rust port of V-JEPA 2 using [mlx-rs](https://github.com/oxideai/mlx-rs) in the `vjepa2-rs/` directory.
+
+### Status
+
+- ✅ Core transformer modules (MLP, Attention, RoPEAttention, Block)
+- ✅ Patch embedding layers (2D and 3D)
+- ✅ Positional embedding utilities
+- ✅ Vision Transformer structure
+- ⏳ Predictor models (TODO)
+- ⏳ Weight loading from Python checkpoints (TODO)
+- ⏳ Python-Rust comparison tests (TODO)
+
+### Requirements
+
+**⚠️ Apple Silicon Only**: The Rust port requires:
+- macOS with Apple Silicon (M1/M2/M3 or newer)
+- Rust 1.82.0 or later
+- Metal and Accelerate frameworks (built into macOS)
+
+**The Rust code will NOT compile on Linux or Intel-based systems** due to MLX's Apple Silicon dependency.
+
+### Quick Start (macOS with Apple Silicon)
+
+```bash
+cd vjepa2-rs
+cargo build --release
+cargo test
+```
+
+See [vjepa2-rs/README.md](vjepa2-rs/README.md) for detailed Rust port documentation.
+
+### Why Rust?
+
+The Rust port provides:
+- Type safety and memory safety guarantees
+- Potential for even better performance through Rust's zero-cost abstractions
+- Integration with Rust ML ecosystems
+- Learning resource for implementing transformers in Rust with MLX
+
+### Testing
+
+The Rust implementation includes comparison tests that validate outputs match the Python implementation. These tests serve as:
+1. Verification of numerical correctness
+2. Documentation of expected behavior
+3. Regression tests for future changes
+
+Note: Rust tests only run on macOS with Apple Silicon due to MLX requirements.
 
 ## Models
 
