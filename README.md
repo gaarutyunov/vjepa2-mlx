@@ -40,6 +40,15 @@ pip install -e ".[dev]"
 
 # For notebook support
 pip install -e ".[notebook]"
+
+# For LeRobot dataset support
+pip install -e ".[lerobot]"
+
+# For DROID dataset support
+pip install -e ".[droid]"
+
+# For all dataset formats
+pip install -e ".[datasets]"
 ```
 
 ### Quick install
@@ -47,6 +56,10 @@ pip install -e ".[notebook]"
 ```bash
 pip install -r requirements.txt
 pip install -e .
+
+# Optional: Install dataset adapters
+pip install -r requirements-lerobot.txt  # For LeRobot datasets
+pip install -r requirements-droid.txt     # For DROID datasets
 ```
 
 ## Quick Start
@@ -63,14 +76,32 @@ mkdir -p weights
 # (You'll need to convert PyTorch weights using the provided conversion script)
 ```
 
-### 2. Training SSv2 Classifier
+### 2. Download Something-Something-v2 Dataset
+
+The SSv2 dataset is required for training. Follow the [Dataset Setup Guide](INSTALL.md#dataset-setup) in INSTALL.md for detailed instructions:
+
+1. **Register**: Visit [Qualcomm AI Datasets](https://developer.qualcomm.com/software/ai-datasets/something-something)
+2. **Download**: ~220GB of videos (~220,847 .webm files)
+3. **Extract**: Unpack videos and organize labels
+4. **Verify**: Ensure proper directory structure
+
+Expected structure:
+```
+videos/
+├── 20bn-something-something-v2/  # ~220,847 video files
+└── labels/                       # train.json, validation.json, labels.json
+```
+
+See [INSTALL.md](INSTALL.md#downloading-something-something-v2-dataset) for complete download and setup instructions.
+
+### 3. Training SSv2 Classifier
 
 Train a video action classifier on Something-Something-v2:
 
 ```bash
 python train_ssv2_classifier.py \
-    --videos-dir /path/to/ssv2/videos \
-    --labels-dir /path/to/ssv2/labels \
+    --videos-dir videos/20bn-something-something-v2 \
+    --labels-dir videos/labels \
     --pretrained-weights weights/vitl_mlx.safetensors \
     --output-dir output_ssv2_classifier \
     --batch-size 4 \
@@ -84,7 +115,19 @@ Or use the config file:
 python train_ssv2_classifier.py --config configs/train/ssv2_classifier_default.yaml
 ```
 
-### 3. Interactive Notebooks
+**Quick test with subset**:
+```bash
+python train_ssv2_classifier.py \
+    --videos-dir videos/20bn-something-something-v2 \
+    --labels-dir videos/labels \
+    --pretrained-weights weights/vitl_mlx.safetensors \
+    --subset-size 1000 \
+    --num-epochs 2
+```
+
+See [INSTALL.md](INSTALL.md#fine-tuning-the-model) for detailed fine-tuning instructions and configuration options.
+
+### 4. Interactive Notebooks
 
 Explore the examples in Jupyter notebooks:
 
@@ -134,6 +177,9 @@ vjepa2-mlx/
 │       │   ├── attentive_pooler.py
 │       │   ├── predictor.py
 │       │   └── ac_predictor.py
+│       ├── datasets/         # Dataset adapters
+│       │   ├── droid_adapter.py
+│       │   └── lerobot_adapter.py
 │       └── utils/            # Utility modules
 │           ├── modules.py
 │           ├── patch_embed.py
@@ -146,8 +192,14 @@ vjepa2-mlx/
 │   └── ssv2_classifier_training_mlx.ipynb
 ├── tests/                   # Unit tests
 ├── scripts/                 # Utility scripts
-├── train_ssv2_classifier.py # Main training script
-├── requirements.txt         # Package dependencies
+│   ├── train_ssv2.sh       # SSv2 classifier training script
+│   ├── train_action.sh     # Universal action training script
+│   └── examples/           # Training examples
+│       ├── train_pusht.sh
+│       └── train_droid_example.sh
+├── train_ssv2_classifier.py   # SSv2 classifier training
+├── train_action_universal.py  # Universal action-conditioned training
+├── requirements.txt           # Package dependencies
 ├── requirements-dev.txt     # Development dependencies
 ├── pyproject.toml          # Project metadata
 └── setup.py                # Setup script
@@ -172,7 +224,107 @@ A lightweight classifier head with attention pooling:
 - Efficient training with frozen encoder
 - Suitable for action recognition tasks
 
+### Action-Conditioned Predictor
+
+A transformer-based predictor for robotics applications:
+
+- Predicts future visual representations from current observations and actions
+- Uses robot actions and states as conditioning signals
+- Optional camera extrinsics encoding
+- Causal attention for autoregressive prediction
+- Trained on DROID robotics dataset
+
 ## Training
+
+### SSv2 Action Recognition
+
+Train a video action classifier on Something-Something-v2 dataset. See detailed instructions in the Quick Start section above.
+
+### Action-Conditioned Training (Universal Script)
+
+Train action-conditioned predictors on **multiple robotics dataset formats** using a unified training script:
+
+**Quick Start - LeRobot Dataset**:
+```bash
+# Install LeRobot (optional, required for LeRobot datasets)
+pip install lerobot
+
+# Train on PushT dataset from HuggingFace Hub
+DATASET_TYPE=lerobot \
+REPO_ID="lerobot/pusht" \
+ENCODER_CHECKPOINT="weights/vjepa2_vitl.npz" \
+./scripts/train_action.sh
+
+# Or train on a local dataset folder
+DATASET_TYPE=lerobot \
+REPO_ID="./data/my-recorded-dataset" \
+ENCODER_CHECKPOINT="weights/vjepa2_vitl.npz" \
+./scripts/train_action.sh
+
+# Or use example script
+./scripts/examples/train_pusht.sh
+```
+
+**Quick Start - DROID Dataset**:
+```bash
+# Train on DROID robotics dataset
+DATASET_TYPE=droid \
+TRAIN_FILE="data/droid/train_trajectories.txt" \
+DATA_DIR="data/droid" \
+ENCODER_CHECKPOINT="weights/vjepa2_vitl.npz" \
+./scripts/train_action.sh
+
+# Or use example script
+./scripts/examples/train_droid_example.sh
+```
+
+**Manual Execution**:
+```bash
+# LeRobot (Hub dataset)
+python train_action_universal.py \
+    --dataset-type lerobot \
+    --repo-id lerobot/pusht \
+    --encoder-checkpoint weights/vjepa2_vitl.npz \
+    --batch-size 4 \
+    --num-epochs 50 \
+    --output-dir output_pusht
+
+# LeRobot (Local dataset folder)
+python train_action_universal.py \
+    --dataset-type lerobot \
+    --repo-id ./data/my-recorded-dataset \
+    --encoder-checkpoint weights/vjepa2_vitl.npz \
+    --batch-size 4 \
+    --num-epochs 50 \
+    --output-dir output_pusht
+
+# DROID
+python train_action_universal.py \
+    --dataset-type droid \
+    --train-file droid_train.txt \
+    --data-dir /path/to/droid_data \
+    --encoder-checkpoint weights/vjepa2_vitl.npz \
+    --batch-size 4 \
+    --num-epochs 100 \
+    --use-extrinsics
+```
+
+**Key Features:**
+- **Unified interface** for multiple dataset formats (DROID, LeRobot)
+- **Frozen encoder** with trainable action-conditioned predictor
+- Predicts future visual features from observations + actions
+- Camera extrinsics and frame transformations
+- Causal attention for autoregressive prediction
+- Automatic action computation from states
+- Episode-based train/val splits (LeRobot)
+- Multi-camera support
+
+**Supported Datasets:**
+- **DROID**: Original robotics dataset with H5PY trajectories and MP4 videos
+- **LeRobot**: All v3.0 datasets from HuggingFace Hub (PushT, ALOHA, custom recordings)
+
+See detailed documentation:
+- [Dataset Adapters Guide](docs/DATASETS.md) - Comprehensive guide for DROID and LeRobot datasets
 
 ### Configuration
 

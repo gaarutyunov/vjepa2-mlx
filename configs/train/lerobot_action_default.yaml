@@ -1,0 +1,41 @@
+# LeRobot Action-Conditioned Training Configuration
+# For use with train_action_universal.py --dataset-type lerobot
+
+# Dataset
+repo_id: "lerobot/pusht"
+train_episodes: null  # null = use all, or list like [0, 1, 2, ..., 80]
+val_episodes: null    # null = use all, or list like [80, 81, ..., 100]
+camera_views:
+  - "observation.images.top"
+state_key: "observation.state"
+action_key: "action"
+use_delta_actions: false
+
+# Model
+encoder_checkpoint: "weights/vjepa2_vitl.npz"  # Path to pretrained V-JEPA 2 encoder
+predictor_checkpoint: null                      # Path to resume predictor training (optional)
+model_name: "vit_large"
+patch_size: 16
+num_frames: 16
+tubelet_size: 2
+resolution: 224
+frameskip: 2
+pred_depth: 6
+pred_embed_dim: 384
+use_extrinsics: false
+
+# Training
+batch_size: 4
+num_epochs: 100
+lr: 0.0001
+final_lr: 0.000001
+warmup_epochs: 10
+weight_decay: 0.05
+save_every_steps: 1000
+
+# Output
+output_dir: "output_lerobot_action"
+use_wandb: false
+wandb_project: "vjepa2-mlx-lerobot"
+wandb_run_name: null
+verbose: false
